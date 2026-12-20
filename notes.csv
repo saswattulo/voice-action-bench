@@ -1,0 +1,13 @@
+id,quantity,reference
+01,15,Acme wants fifteen units.
+02,50,Acme wants fifty units.
+03,13,Please quote thirteen units for Delta.
+04,30,Please quote thirty units for Delta.
+05,16,They asked for sixteen units on Monday.
+06,60,They asked for sixty units on Monday.
+07,50,"Fifteen units, sorry, make that fifty units."
+08,15,"Fifty units, sorry, make that fifteen units."
+09,18,"After the visit, we agreed on eighteen units."
+10,80,"After the visit, we agreed on eighty units."
+11,14,The buyer requested fourteen units for delivery.
+12,40,The buyer requested forty units for delivery.
