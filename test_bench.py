@@ -53,3 +53,15 @@ class Benchmark(unittest.TestCase):
         counts = compare(run, run, "human")
         self.assertEqual(sum(counts.values()), 27)
         self.assertTrue(all(old == new for old, new in counts))
+
+    def test_tokenizer_metadata(self):
+        from tempfile import TemporaryDirectory
+        from convert_ami import adapt_config
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "tokenizer_config.json"
+            path.write_text('{"extra_special_tokens":["a","b"],"other":3}')
+            adapt_config(path)
+            adapt_config(path)
+            self.assertEqual(json.loads(path.read_text()),
+                             {"additional_special_tokens": ["a", "b"], "other": 3})

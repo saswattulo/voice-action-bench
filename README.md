@@ -16,6 +16,29 @@ python -m unittest
 
 The JSON files are actual local model outputs. Replay uses only the standard library. Change one rule in `decide`, rerun both modes and inspect which clips changed. Keep the original transcripts fixed.
 
+## Lower word error rate, same number of correct quantities
+
+Results on the **12 synthetic notes** with the default rule. All three models heard the same files.
+
+| Model | WER | Correct | Wrong | Abstained |
+| --- | ---: | ---: | ---: | ---: |
+| Tiny.en | 43.6% | 4 | 4 | 4 |
+| Small | 17.9% | 8 | 3 | 1 |
+| Small AMI (public checkpoint) | 12.8% | 8 | 2 | 2 |
+
+The AMI run fixed two mistakes but lost two previously correct quantities. Replay with `python compare.py small.json ami.json`.
+
+| Clip | Expected | Small | Small AMI |
+| --- | ---: | ---: | ---: |
+| [01](synthetic/01.wav) | 15 | 50 | 15 |
+| [03](synthetic/03.wav) | 13 | 13 | 30 |
+| [05](synthetic/05.wav) | 16 | 416 | 16 |
+| [10](synthetic/10.wav) | 80 | 80 | abstained |
+
+On clip 10, AMI transcribed “eighty units” as “a deal it's”. The parser could extract no quantity. On clip 03, “thirteen” became “thirty” and the parser proposed the wrong number. The distinction matters when deciding what to send for review.
+
+The separate **27 isolated human digits** went in the other direction. WER rose from 40.7% to 44.4% while correct quantities rose from 16 to 18. One clip can contribute several word edits but only one decision. These small sets illustrate failure modes and cannot establish which model works better for field sales.
+
 ## What the averages hide
 
 On [clip 01](synthetic/01.wav), the script says “Acme wants fifteen units.”
@@ -55,11 +78,30 @@ python transcribe.py Systran/faster-whisper-small small.json
 python bench.py tiny.json small.json -v
 ```
 
-Both runs use CPU int8, English, beam size 1. Tiny.en and multilingual Small differ in both size and training. This comparison cannot isolate the effect of fine-tuning.
+All runs use CPU int8, English, beam size 1. Tiny.en and multilingual Small differ in both size and training. This comparison cannot isolate the effect of fine-tuning.
 
 ## Next iterations
 
 1. **Five minutes** — replay 07 and 08, toggle review and count the trade-off.
 2. **Fifteen minutes** — freeze the rule. Add unseen correction phrases and ordinary apologies with a second synthetic voice. Track false alarms.
-3. **One inference run** — compare Small with the exact AMI checkpoint once verified. Keep clips, decoding and parser fixed. Report paired gains and losses.
+3. **Checkpoint comparison** — the public AMI run is recorded above. Repeat with v2 if its weights become available.
 4. **Before the call** — pick one failure and one recovery. Play the audio and show the proposed quantity. Save the transcript output as backup. Defer a UI, CRM integration and additional fields until this loop yields a useful result.
+
+## Reproduce the AMI run
+
+The public [whisper-small-ami checkpoint](https://huggingface.co/saswattulo/whisper-small-ami/tree/9e6f62887fbf7956bc59acd992fb0b935cca8ade) is pinned to revision `9e6f628`. Its identity as the separately reported v2 model is unverified. This experiment only covers the linked weights.
+
+Skip conversion for cached replay. To rebuild, use a separate Python 3.12 environment for conversion. The script downloads about 1 GB, adapts the Transformers 5 special-token list for Transformers 4.49 in a temporary copy and exports float16 weights. The tokenizer JSON stays unchanged.
+
+```sh
+python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install transformers==4.49.0 ctranslate2==4.6.0 'numpy<2' protobuf
+python convert_ami.py
+```
+
+Return to the inference environment with `requirements.txt` installed. The recorded inference runs used CTranslate2 4.9.4.
+
+```sh
+python transcribe.py ./ami-ct2 ami.json --label saswattulo/whisper-small-ami@9e6f628
+python compare.py small.json ami.json
+```
