@@ -10,10 +10,24 @@ A Python experiment with one simulated CRM field. No API key, microphone or data
 python bench.py
 python bench.py tiny.json -v
 python bench.py --review
+python compare.py tiny.json small.json
 python -m unittest
 ```
 
 The JSON files are actual local model outputs. Replay uses only the standard library. Change one rule in `decide`, rerun both modes and inspect which clips changed. Keep the original transcripts fixed.
+
+## What the averages hide
+
+On [clip 01](synthetic/01.wav), the script says “Acme wants fifteen units.”
+
+| Model | Transcript | Word edits | Proposed quantity |
+| --- | --- | ---: | ---: |
+| Tiny.en | That's exactly one to 15 units. | 5 | 15 |
+| Small | Back me once, fifty units. | 4 | 50 |
+
+Small made fewer word errors here yet changed a correct quantity to a wrong one. Across all 12 notes, Small fixed three wrong proposals and recovered three abstentions, but also broke two correct proposals. The net gain of four correct proposals hides both regressions.
+
+Run `python compare.py tiny.json small.json` to see the changes. The first file is the baseline. `None` means the parser abstained. Add `--review` to apply the same review rule to both runs.
 
 ## First experiment
 

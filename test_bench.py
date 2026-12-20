@@ -32,3 +32,24 @@ class Benchmark(unittest.TestCase):
         text = "50 units, sorry, 15 units"
         self.assertEqual(decide(text, "synthetic", False), 15)
         self.assertIsNone(decide(text, "synthetic", True))
+
+    def test_paired_baselines(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from compare import compare
+
+        tiny, small = [json.loads(Path(name).read_text()) for name in ("tiny.json", "small.json")]
+        with redirect_stdout(StringIO()) as output:
+            changes = compare(tiny, small, "synthetic")
+        self.assertEqual(sum(changes.values()), 12)
+        self.assertEqual(changes["correct", "wrong"], 2)
+        self.assertEqual(changes["wrong", "correct"], 3)
+        self.assertIn("15 -> 50 | word edits 5 -> 4", output.getvalue())
+
+    def test_identical_runs(self):
+        from compare import compare
+
+        run = json.loads(Path("small.json").read_text())
+        counts = compare(run, run, "human")
+        self.assertEqual(sum(counts.values()), 27)
+        self.assertTrue(all(old == new for old, new in counts))
