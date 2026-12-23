@@ -16,6 +16,25 @@ python -m unittest
 
 The JSON files are actual local model outputs. Replay uses only the standard library. Change one rule in `decide`, rerun both modes and inspect which clips changed. Keep the original transcripts fixed.
 
+## What does a confidence cutoff cost?
+
+Run `python review.py --cutoff 0` and then `python review.py`. The second run flags proposed numbers below 0.80 word confidence. The last two columns count what would be sent for review, before any human answers.
+
+| Clips | Model | Correct accepted | Wrong accepted | Missing | Wrong flagged | Correct flagged |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 20 meeting excerpts | Tiny.en | 6 | 0 | 5 | 0 | 9 |
+| 20 meeting excerpts | Small | 14 | 0 | 1 | 0 | 5 |
+| 20 meeting excerpts | Small AMI | 17 | 0 | 2 | 0 | 1 |
+| 12 synthetic notes | Tiny.en | 1 | 0 | 4 | 4 | 3 |
+| 12 synthetic notes | Small | 2 | 0 | 1 | 3 | 6 |
+| 12 synthetic notes | Small AMI | 6 | 0 | 2 | 2 | 2 |
+
+On [note 08](synthetic/08.wav), all three models heard 50 instead of the corrected 15. All three flagged the final number. Small AMI scored it 0.765. Try `python review.py --cutoff 0.75 -v` to see the same wrong quantity pass through.
+
+On the [human meeting excerpts](meeting/README.md), every proposed number was already correct. Review only delayed correct decisions. No threshold can recover numbers the parser failed to propose. These four recurring speakers and short clips give us no evidence about catching wrong proposals in live meetings.
+
+[Review method, limitations and cache regeneration](confidence/README.md)
+
 ## Lower word error rate, same number of correct quantities
 
 Results on the **12 synthetic notes** with the default rule. All three models heard the same files.
