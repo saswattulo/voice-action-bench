@@ -16,6 +16,22 @@ python -m unittest
 
 The JSON files are actual local model outputs. Replay uses only the standard library. Change one rule in `decide`, rerun both modes and inspect which clips changed. Keep the original transcripts fixed.
 
+## When rain makes the wrong number sound more certain
+
+The speaker corrects **50 units to 15**. The public AMI checkpoint proposes 50 in all three recordings. Listen to each version and run `python demo.py` to replay the cached scores.
+
+| Audio | Word score for 50 | Decision at 0.80 |
+| --- | ---: | --- |
+| [Original](synthetic/08.wav) | 0.765 | Review |
+| [Rain at 10 dB](noise/08-10.wav) | 0.650 | Review |
+| [Rain at 0 dB](noise/08-0.wav) | 0.936 | Accept wrong quantity |
+
+Whisper Small also accepted 50 at 0 dB (0.914). These are two models failing on the same synthetic example. The score measures recognition of a word and gives no guarantee that the final action matches the speaker's intent.
+
+On 20 human meeting clips the AMI model automatically accepted 17 correct numbers without added rain, 9 at 10 dB and 4 at 0 dB. At 0 dB the other 16 yielded no proposal. A confidence check alone cannot recover missing values.
+
+Run `python stress.py -v` for all three models. [Full results, rain attribution and method](noise/README.md).
+
 ## What does a confidence cutoff cost?
 
 Run `python review.py --cutoff 0` and then `python review.py`. The second run flags proposed numbers below 0.80 word confidence. The last two columns count what would be sent for review, before any human answers.
